@@ -1,0 +1,5 @@
+node_modules/
+local-test/bot.db
+local-test/bot.db-wal
+local-test/bot.db-shm
+local-test/config.json
