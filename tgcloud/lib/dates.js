@@ -55,3 +55,12 @@ export function daysBetween(fromDateStr, toDateStr) {
   const [ty, tm, td] = toDateStr.split('-').map(Number);
   return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / 86400000);
 }
+
+const MONTHS_RU = ['января','февраля','марта','апреля','мая','июня',
+                   'июля','августа','сентября','октября','ноября','декабря'];
+
+export function formatDateRu(dateStr) {
+  if (!dateStr) return '';
+  const [, m, d] = dateStr.split('-').map(Number);
+  return `${d} ${MONTHS_RU[m - 1]}`;
+}

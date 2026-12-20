@@ -50,9 +50,9 @@ export default {
     try {
       if (event.cron === '*/3 * * * *') {
         await sendReminder();
-      } else if (event.cron === '0 6 * * 1') {
+      } else if (event.cron === '0 6 * * 2') {
         await sendWeeklyReport();
-      } else if (event.cron === '0 8 * * 0') {
+      } else if (event.cron === '0 8 * * 1') {
         await remindInactive();
       }
     } catch (e) {

@@ -15,10 +15,12 @@ export const events = table('events', {
   chat_id: integer('chat_id'),
   title: text('title'),
   text: text('text'),
-  schedule_type: text('schedule_type'),      // daily | weekdays | weekends | weekly | once
-  schedule_days: text('schedule_days'),      // JSON [1..7] (1=Пн)
-  schedule_time: text('schedule_time'),      // "HH:MM" локально (UTC+6)
-  once_date: text('once_date'),              // "YYYY-MM-DD" для once
+  schedule_type: text('schedule_type'),      // daily|weekdays|weekends|weekly|once|range
+  schedule_days: text('schedule_days'),      // JSON [1..7], 1=Пн
+  schedule_time: text('schedule_time'),      // "HH:MM" UTC+6
+  once_date: text('once_date'),              // "YYYY-MM-DD"
+  start_date: text('start_date'),            // "YYYY-MM-DD" — для range (и опционально для других)
+  end_date: text('end_date'),                // "YYYY-MM-DD" — для range (и опционально для других)
   enabled: integer('enabled').default(1),
   created_at: integer('created_at'),
 });
