@@ -1,7 +1,8 @@
-import { api, db } from 'sdk';
+import { db } from 'sdk';
 import { events } from '../schema.js';
 import { isAdmin } from '../lib/admin.js';
 import { getLocalMs, localDateStr } from '../lib/dates.js';
+import { sendToChat } from '../lib/send.js';
 
 export default async function (input, ctx) {
   const user = ctx.initData && ctx.initData.user;
@@ -10,7 +11,6 @@ export default async function (input, ctx) {
   const ev = await db.select(events).where({ id: eventId }).first();
   if (!ev) throw new Error('NOT_FOUND');
   const today = localDateStr(getLocalMs());
-  // Для range RSVP привязан к дате старта, для остальных — к сегодня
   const occurrenceDate = ev.schedule_type === 'range' ? ev.start_date : today;
   const compact = occurrenceDate.replace(/-/g, '');
   const keyboard = {
@@ -19,7 +19,7 @@ export default async function (input, ctx) {
       { text: '❌ Не смогу', callback_data: `rsvp:not_going:${ev.id}:${compact}` },
     ]],
   };
-  await api.sendMessage(ev.chat_id, ev.text || ev.title || 'Напоминание', {
+  await sendToChat(ev.chat_id, ev.text || ev.title || 'Напоминание', {
     reply_markup: keyboard,
   });
   return { ok: true };

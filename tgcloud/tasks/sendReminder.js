@@ -1,7 +1,8 @@
-import { api, db } from 'sdk';
+import { db } from 'sdk';
 import { events, reminders } from '../schema.js';
 import { getLocalMs, occurrenceLocalMs, getLocalDateOffsets } from '../lib/dates.js';
 import { matchesSchedule } from '../lib/events.js';
+import { sendToChat } from '../lib/send.js';
 
 const GRACE_MS = 2 * 3600000;
 
@@ -14,7 +15,6 @@ export default async function handler() {
     const allRems = await db.select(reminders).where({ event_id: event.id, enabled: 1 }).all();
     if (allRems.length === 0) continue;
 
-    // --- Период (range): напоминания только относительно начала ---
     if (event.schedule_type === 'range') {
       if (!event.start_date) continue;
       const timeStr = event.schedule_time || '00:00';
@@ -31,7 +31,6 @@ export default async function handler() {
       continue;
     }
 
-    // --- Остальные типы: как раньше ---
     for (const { dateStr, isoDow } of dateOffsets) {
       if (!matchesSchedule(event, dateStr, isoDow)) continue;
       const occurrenceMs = occurrenceLocalMs(dateStr, event.schedule_time);
@@ -60,5 +59,5 @@ async function sendReminderMessage(event, rem, dateStr) {
       { text: '❌ Не смогу', callback_data: `rsvp:not_going:${event.id}:${compact}` },
     ]],
   };
-  await api.sendMessage(event.chat_id, prefix + baseText, { reply_markup: keyboard });
+  await sendToChat(event.chat_id, prefix + baseText, { reply_markup: keyboard });
 }

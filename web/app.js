@@ -190,9 +190,16 @@ function renderRules() {
   }
   root.innerHTML = state.chats.map(c => {
     const row = state.rules.find(r => r.chat_id === c.chat_id);
+        const threadInfo = c.thread_id
+      ? `📌 Тема #${c.thread_id}`
+      : '📍 Общий поток';
     return `
       <div class="card" data-chat-id="${c.chat_id}">
-        <div class="card-header"><h3 class="card-title">${esc(c.title || ('chat ' + c.chat_id))}</h3></div>
+        <div class="card-header">
+          <h3 class="card-title">${esc(c.title || ('chat ' + c.chat_id))}</h3>
+          <span style="font-size:11px;color:var(--hint);white-space:nowrap;">${threadInfo}</span>
+        </div>
+        <p style="font-size:11px;color:var(--hint);margin:0 0 8px;">Чтобы изменить — напиши <b>/settopic</b> в нужной теме группы (или в общем потоке, чтобы сбросить).</p>
         <label>Текст правил</label>
         <textarea class="rules-text" placeholder="Правила клана">${esc(row ? row.text : '')}</textarea>
         <div class="actions"><button class="btn btn-primary btn-save-rules">💾 Сохранить правила</button></div>

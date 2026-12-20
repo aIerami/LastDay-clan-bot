@@ -3,6 +3,7 @@ import { chats, rules, events, rsvp, countdowns } from '../schema.js';
 import { isAdmin } from '../lib/admin.js';
 import { getLocalMs, localDateStr, daysBetween, nowUnix, formatDateRu, convertUtc6ToMsk, getMskToday } from '../lib/dates.js';
 import { matchesSchedule, getNextOccurrence } from '../lib/events.js';
+import { replyTo } from '../lib/send.js';
 
 const WEBAPP_URL = 'https://lastday-clan-bot.gololovov0909.workers.dev/';
 
@@ -20,52 +21,72 @@ export default async function handler(message) {
     if (!existing) {
       await db.insert(chats, {
         chat_id: chatId, title: message.chat.title || '',
-        tz_offset: 6, created_at: nowUnix(),
+        tz_offset: 6, thread_id: null, created_at: nowUnix(),
       });
     }
   }
 
-  // ── /start: /admin видит только админ ──
+  // ── /start ──
   if (text === '/start') {
     if (chatType === 'private') {
       const cmds = isAdmin(userId)
         ? '/rules, /events, /countdown, /admin'
         : '/rules, /events, /countdown';
-      await api.sendMessage(chatId, `Привет! Я клановый бот. Команды: ${cmds}.`);
+      await replyTo(message, `Привет! Я клановый бот. Команды: ${cmds}.`);
     } else {
-      await api.sendMessage(chatId, 'Бот на связи. Я запомнил этот чат.');
+      await replyTo(message, 'Бот на связи. Я запомнил этот чат.');
     }
     return;
   }
 
-  // ── /rules (без изменений) ──
+  // ── /settopic — задать тему форума для проактивных сообщений ──
+  if (text === '/settopic') {
+    if (!isAdmin(userId)) {
+      await replyTo(message, '⛔ Только администратор.');
+      return;
+    }
+    if (chatType !== 'supergroup' || message.chat.is_forum !== true) {
+      await replyTo(message, 'Эта команда работает только в супергруппе с темами (форум).');
+      return;
+    }
+    if (message.message_thread_id) {
+      await db.update(chats, { thread_id: message.message_thread_id }).where({ chat_id: chatId });
+      await replyTo(message, `✅ Готово. Бот будет писать в эту тему (ID ${message.message_thread_id}).`);
+    } else {
+      await db.update(chats, { thread_id: null }).where({ chat_id: chatId });
+      await replyTo(message, '✅ Готово. Бот будет писать в общий поток.');
+    }
+    return;
+  }
+
+  // ── /rules ──
   if (text === '/rules') {
     const row = await db.select(rules).where({ chat_id: chatId }).first();
     const rulesText = row
       ? row.text
       : '📜 Правила клана ещё не заданы. Администратор может добавить их в админ-панели (/admin → Правила).';
-    await api.sendMessage(chatId, rulesText);
+    await replyTo(message, rulesText);
     return;
   }
 
-  // ── /admin (без изменений) ──
+  // ── /admin ──
   if (text === '/admin') {
     if (!isAdmin(userId)) {
-      await api.sendMessage(chatId, '⛔ Доступ только для администратора.');
+      await replyTo(message, '⛔ Доступ только для администратора.');
       return;
     }
     if (chatType !== 'private') {
-      await api.sendMessage(chatId, 'Открой меня в личных сообщениях и напиши /admin.');
+      await replyTo(message, 'Открой меня в личных сообщениях и напиши /admin.');
       return;
     }
     const urlReady = typeof WEBAPP_URL === 'string'
       && WEBAPP_URL.startsWith('https://')
       && !WEBAPP_URL.includes('<') && !WEBAPP_URL.includes('>');
     if (!urlReady) {
-      await api.sendMessage(chatId, '✅ Ты администратор. Но WEBAPP_URL не настроен.');
+      await replyTo(message, '✅ Ты администратор. Но WEBAPP_URL не настроен.');
       return;
     }
-    await api.sendMessage(chatId, 'Открой админ-панель:', {
+    await replyTo(message, 'Открой админ-панель:', {
       reply_markup: { inline_keyboard: [[
         { text: '⚙️ Открыть админку', web_app: { url: WEBAPP_URL } },
       ]] },
@@ -73,10 +94,9 @@ export default async function handler(message) {
     return;
   }
 
-  // ── /events: ближайшие события (обновлено) ──
+  // ── /events ──
   if (text === '/events') {
     const localMs = getLocalMs();
-    const today = localDateStr(localMs);
     const all = await db.select(events).where({ chat_id: chatId, enabled: 1 }).all();
 
     const upcoming = [];
@@ -85,7 +105,7 @@ export default async function handler(message) {
       if (info) upcoming.push({ event: e, info });
     }
     if (upcoming.length === 0) {
-      await api.sendMessage(chatId, '📅 Ближайших событий нет.');
+      await replyTo(message, '📅 Ближайших событий нет.');
       return;
     }
     upcoming.sort((a, b) => {
@@ -93,16 +113,16 @@ export default async function handler(message) {
       const tb = b.info.status === 'ongoing' ? -1 : b.info.msUntil;
       return ta - tb;
     });
-    const lines = ['📅 Ближайшие события:\n'];
+    const lines = ['📅 Ближайшие события:'];
     for (const { event, info } of upcoming) lines.push(formatEventLine(event, info));
-    await api.sendMessage(chatId, lines.join('\n\n'));
+    await replyTo(message, lines.join('\n'));
     return;
   }
 
-  // ── /attended (обновлено для range) ──
+  // ── /attended ──
   if (text === '/attended') {
     if (!isAdmin(userId)) {
-      await api.sendMessage(chatId, '⛔ Доступ только для администратора.');
+      await replyTo(message, '⛔ Доступ только для администратора.');
       return;
     }
     const localMs = getLocalMs();
@@ -114,7 +134,6 @@ export default async function handler(message) {
     const todayEvents = all.filter(e => matchesSchedule(e, today, isoDow));
     let sent = 0;
     for (const ev of todayEvents) {
-      // Для range RSVP хранится под start_date
       const occurrenceDate = ev.schedule_type === 'range' ? ev.start_date : today;
       const compact = occurrenceDate.replace(/-/g, '');
       const votes = await db.select(rsvp)
@@ -124,22 +143,22 @@ export default async function handler(message) {
         { text: `✅ ${v.user_id}`, callback_data: `attended:yes:${ev.id}:${compact}:${v.user_id}` },
         { text: `❌ ${v.user_id}`, callback_data: `attended:no:${ev.id}:${compact}:${v.user_id}` },
       ]));
-      await api.sendMessage(chatId, `Отметь пришедших: «${ev.title}» (${today})`, {
+      await replyTo(message, `Отметь пришедших: «${ev.title}» (${today})`, {
         reply_markup: { inline_keyboard: rows },
       });
       sent++;
     }
     if (sent === 0) {
-      await api.sendMessage(chatId, 'Сегодня нет событий с голосами «Пойду».');
+      await replyTo(message, 'Сегодня нет событий с голосами «Пойду».');
     }
     return;
   }
 
-  // ── /countdown (без изменений) ──
+  // ── /countdown ──
   if (text === '/countdown') {
     const list = await db.select(countdowns).where({ chat_id: chatId, enabled: 1 }).all();
     if (list.length === 0) {
-      await api.sendMessage(chatId, 'Счётчиков пока нет. Добавь их в админ-панели.');
+      await replyTo(message, 'Счётчиков пока нет. Добавь их в админ-панели.');
       return;
     }
     const today = localDateStr(getLocalMs());
@@ -150,7 +169,7 @@ export default async function handler(message) {
       else if (d === 0) lines.push(`• ${c.title} — СЕГОДНЯ!`);
       else lines.push(`• ${c.title} — прошло ${Math.abs(d)} дн.`);
     }
-    await api.sendMessage(chatId, lines.join('\n'));
+    await replyTo(message, lines.join('\n'));
     return;
   }
 }
@@ -159,9 +178,8 @@ function formatEventLine(event, info) {
   const timeStr = event.schedule_time || '00:00';
   const mskToday = getMskToday();
 
-  // Идёт сейчас (range) — даты без времени, конвертация не нужна
   if (info.status === 'ongoing') {
-    const endStr = info.endDate ? `закончится ${formatDateRu(info.endDate)}` : 'бессрочно';
+    const endStr = info.endDate ? `и закончится ${formatDateRu(info.endDate)}` : 'бессрочно';
     const daysLeft = info.endDate ? daysBetween(mskToday, info.endDate) : null;
     let leftStr = '';
     if (daysLeft !== null) {
@@ -171,7 +189,6 @@ function formatEventLine(event, info) {
     return `🔴 ${event.title} — уже идёт, ${endStr}${leftStr}`;
   }
 
-  // Конвертируем дату+время события из UTC+6 в МСК
   const { mskDateStr, mskTimeStr } = convertUtc6ToMsk(info.dateStr, timeStr);
   const daysUntil = daysBetween(mskToday, mskDateStr);
 
@@ -182,7 +199,7 @@ function formatEventLine(event, info) {
   else whenStr = `${formatDateRu(mskDateStr)} (через ${daysUntil} дн.) в ${mskTimeStr} МСК`;
 
   if (event.schedule_type === 'range') {
-    const endStr = info.endDate ? `, закончится ${formatDateRu(info.endDate)}` : '';
+    const endStr = info.endDate ? `, и закончится ${formatDateRu(info.endDate)}` : '';
     return `📅 ${event.title} — начнётся ${whenStr}${endStr}`;
   }
   return `📅 ${event.title} — ${whenStr}`;

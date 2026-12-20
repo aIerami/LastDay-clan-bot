@@ -6,6 +6,7 @@ export const chats = table('chats', {
   chat_id: integer('chat_id'),
   title: text('title'),
   tz_offset: integer('tz_offset').default(6),
+  thread_id: integer('thread_id'),         // ID темы форума (message_thread_id), null = общий поток
   created_at: integer('created_at'),
 });
 
