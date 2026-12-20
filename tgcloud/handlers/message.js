@@ -4,6 +4,8 @@ import { isAdmin } from '../lib/admin.js';
 import { getLocalMs, localDateStr, daysBetween, nowUnix } from '../lib/dates.js';
 import { matchesSchedule } from '../lib/events.js';
 
+const WEBAPP_URL = 'https://lastday-clan-bot.gololovov0909.workers.dev/';
+
 export default async function handler(message) {
   if (!message || !message.text) return;
 
@@ -56,14 +58,26 @@ export default async function handler(message) {
       await api.sendMessage(chatId, 'Открой меня в личных сообщениях и напиши /admin.');
       return;
     }
+
+    const urlReady =
+      typeof WEBAPP_URL === 'string' &&
+      WEBAPP_URL.startsWith('https://') &&
+      !WEBAPP_URL.includes('<') &&
+      !WEBAPP_URL.includes('>');
+
+    if (!urlReady) {
+      await api.sendMessage(
+        chatId,
+        '✅ Ты администратор. Но Mini App ещё не задеплоен — ' +
+        'впиши реальный URL в константу WEBAPP_URL в handlers/message.js.'
+      );
+      return;
+    }
+
     await api.sendMessage(chatId, 'Открой админ-панель:', {
       reply_markup: {
         inline_keyboard: [[
-          {
-            text: '⚙️ Открыть админку',
-            // TODO: заменить <app_id> после первого deploy — URL покажет npx tgcloud push
-            web_app: { url: 'https://app<app_id>.tgcloud.ai/' },
-          },
+          { text: '⚙️ Открыть админку', web_app: { url: WEBAPP_URL } },
         ]],
       },
     });
