@@ -64,3 +64,23 @@ export function formatDateRu(dateStr) {
   const [, m, d] = dateStr.split('-').map(Number);
   return `${d} ${MONTHS_RU[m - 1]}`;
 }
+
+// Конвертирует UTC+6 (как храним) → МСК (UTC+3) для показа участникам.
+// dateStr: "YYYY-MM-DD", timeStr: "HH:MM" (в UTC+6)
+// Возвращает { mskDateStr, mskTimeStr } — дата и время в МСК.
+// Внимание: если время раннее (00:00–02:59 UTC+6), дата сдвинется на день назад.
+export function convertUtc6ToMsk(dateStr, timeStr) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const [hh, mm] = timeStr.split(':').map(Number);
+  const mskMs = Date.UTC(y, m - 1, d, hh, mm) - 3 * 3600000;
+  const dt = new Date(mskMs);
+  return {
+    mskDateStr: `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth()+1)}-${pad(dt.getUTCDate())}`,
+    mskTimeStr: `${pad(dt.getUTCHours())}:${pad(dt.getUTCMinutes())}`,
+  };
+}
+
+// Текущая дата в МСК (YYYY-MM-DD)
+export function getMskToday() {
+  return localDateStr(Date.now() + 3 * 3600000);
+}

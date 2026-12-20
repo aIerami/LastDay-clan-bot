@@ -1,7 +1,7 @@
 import { api, db } from 'sdk';
 import { chats, rules, events, rsvp, countdowns } from '../schema.js';
 import { isAdmin } from '../lib/admin.js';
-import { getLocalMs, localDateStr, daysBetween, nowUnix, formatDateRu } from '../lib/dates.js';
+import { getLocalMs, localDateStr, daysBetween, nowUnix, formatDateRu, convertUtc6ToMsk, getMskToday } from '../lib/dates.js';
 import { matchesSchedule, getNextOccurrence } from '../lib/events.js';
 
 const WEBAPP_URL = 'https://lastday-clan-bot.gololovov0909.workers.dev/';
@@ -94,7 +94,7 @@ export default async function handler(message) {
       return ta - tb;
     });
     const lines = ['📅 Ближайшие события:\n'];
-    for (const { event, info } of upcoming) lines.push(formatEventLine(event, info, today));
+    for (const { event, info } of upcoming) lines.push(formatEventLine(event, info));
     await api.sendMessage(chatId, lines.join('\n\n'));
     return;
   }
@@ -155,13 +155,14 @@ export default async function handler(message) {
   }
 }
 
-function formatEventLine(event, info, today) {
+function formatEventLine(event, info) {
   const timeStr = event.schedule_time || '00:00';
+  const mskToday = getMskToday();
 
-  // Идёт сейчас (range, сегодня между start_date и end_date)
+  // Идёт сейчас (range) — даты без времени, конвертация не нужна
   if (info.status === 'ongoing') {
-    const endStr = info.endDate ? `до ${formatDateRu(info.endDate)}` : 'бессрочно';
-    const daysLeft = info.endDate ? daysBetween(today, info.endDate) : null;
+    const endStr = info.endDate ? `закончится ${formatDateRu(info.endDate)}` : 'бессрочно';
+    const daysLeft = info.endDate ? daysBetween(mskToday, info.endDate) : null;
     let leftStr = '';
     if (daysLeft !== null) {
       if (daysLeft === 0) leftStr = ' (последний день)';
@@ -170,22 +171,19 @@ function formatEventLine(event, info, today) {
     return `🔴 ${event.title} — уже идёт, ${endStr}${leftStr}`;
   }
 
-  const daysUntil = daysBetween(today, info.dateStr);
+  // Конвертируем дату+время события из UTC+6 в МСК
+  const { mskDateStr, mskTimeStr } = convertUtc6ToMsk(info.dateStr, timeStr);
+  const daysUntil = daysBetween(mskToday, mskDateStr);
 
-  // Период: «начнётся …»
+  let whenStr;
+  if (daysUntil === 0) whenStr = `сегодня в ${mskTimeStr} МСК`;
+  else if (daysUntil === 1) whenStr = `завтра в ${mskTimeStr} МСК`;
+  else if (daysUntil < 0) whenStr = `${formatDateRu(mskDateStr)} в ${mskTimeStr} МСК`;
+  else whenStr = `${formatDateRu(mskDateStr)} (через ${daysUntil} дн.) в ${mskTimeStr} МСК`;
+
   if (event.schedule_type === 'range') {
     const endStr = info.endDate ? `, закончится ${formatDateRu(info.endDate)}` : '';
-    let whenStr;
-    if (daysUntil === 0) whenStr = `сегодня в ${timeStr}`;
-    else if (daysUntil === 1) whenStr = `завтра в ${timeStr}`;
-    else whenStr = `${formatDateRu(info.dateStr)} (через ${daysUntil} дн.) в ${timeStr}`;
     return `📅 ${event.title} — начнётся ${whenStr}${endStr}`;
   }
-
-  // Остальные: «сегодня/завтра/дата в HH:MM»
-  let whenStr;
-  if (daysUntil === 0) whenStr = `сегодня в ${timeStr}`;
-  else if (daysUntil === 1) whenStr = `завтра в ${timeStr}`;
-  else whenStr = `${formatDateRu(info.dateStr)} в ${timeStr}`;
   return `📅 ${event.title} — ${whenStr}`;
 }
