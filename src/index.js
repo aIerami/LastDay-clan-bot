@@ -24,6 +24,9 @@ const ENDPOINTS = {
 
 export default {
   async fetch(request, env, ctx) {
+    // ВРЕМЕННАЯ ОТЛАДКА: посмотреть, какой токен приходит в env
+    console.log('DEBUG token length:', env.TELEGRAM_BOT_TOKEN ? env.TELEGRAM_BOT_TOKEN.length : 'undefined');
+    console.log('DEBUG token preview:', env.TELEGRAM_BOT_TOKEN ? env.TELEGRAM_BOT_TOKEN.slice(0, 10) + '...' + env.TELEGRAM_BOT_TOKEN.slice(-5) : 'undefined');
     setD1Database(env.DB);
     setBotToken(env.TELEGRAM_BOT_TOKEN);
 
