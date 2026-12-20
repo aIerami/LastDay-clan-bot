@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "sdk": ["./src/sdk-shim/index.js"],
+      "sdk/db": ["./src/sdk-shim/db.js"]
+    }
+  }
+}

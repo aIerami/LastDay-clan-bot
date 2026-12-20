@@ -118,12 +118,21 @@
     let toastTimer;
 
     function call(name, input) {
-      return new Promise((resolve, reject) => {
-        tg.Serverless.call(name, input || {}, (err, result) => {
-          if (err) reject(err); else resolve(result);
-        });
-      });
+  return fetch('/api/' + name, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + (tg.initData || ''),
+    },
+    body: JSON.stringify(input || {}),
+  }).then(async res => {
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || ('HTTP ' + res.status));
     }
+    return res.json();
+  });
+}
 
     function toast(msg, isError) {
       const el = document.getElementById('toast');

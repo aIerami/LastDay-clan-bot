@@ -1,0 +1,19 @@
+name = "lastday-clan-bot"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+
+[assets]
+directory = "./web"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lastday-clan-db"
+database_id = "c39fa83e-faff-44aa-a5a9-3247baea0354"
+
+[triggers]
+crons = [
+  "*/3 * * * *",
+  "0 6 * * 1",
+  "0 8 * * 0"
+]
