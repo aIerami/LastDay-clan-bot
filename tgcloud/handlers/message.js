@@ -14,7 +14,9 @@ export default async function handler(message) {
   const chatType = message.chat.type;
   const userId = message.from.id;
   const username = message.from.username || '';
-  const text = message.text.trim();
+  const rawText = message.text.trim();
+  const text = rawText.split('@')[0].trim();
+
 
   if (chatType === 'group' || chatType === 'supergroup') {
     const existing = await db.select(chats).where({ chat_id: chatId }).first();
