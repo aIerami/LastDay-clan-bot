@@ -93,9 +93,9 @@ export default async function handler(message) {
       const tb = b.info.status === 'ongoing' ? -1 : b.info.msUntil;
       return ta - tb;
     });
-    const lines = ['📅 Ближайшие события:'];
+    const lines = ['📅 Ближайшие события:\n'];
     for (const { event, info } of upcoming) lines.push(formatEventLine(event, info, today));
-    await api.sendMessage(chatId, lines.join('\n'));
+    await api.sendMessage(chatId, lines.join('\n\n'));
     return;
   }
 
@@ -167,14 +167,14 @@ function formatEventLine(event, info, today) {
       if (daysLeft === 0) leftStr = ' (последний день)';
       else if (daysLeft > 0) leftStr = ` (ещё ${daysLeft} дн.)`;
     }
-    return `🔴 ${event.title} — идёт сейчас, ${endStr}${leftStr}`;
+    return `🔴 ${event.title} — уже идёт, ${endStr}${leftStr}`;
   }
 
   const daysUntil = daysBetween(today, info.dateStr);
 
   // Период: «начнётся …»
   if (event.schedule_type === 'range') {
-    const endStr = info.endDate ? `, до ${formatDateRu(info.endDate)}` : '';
+    const endStr = info.endDate ? `, закончится ${formatDateRu(info.endDate)}` : '';
     let whenStr;
     if (daysUntil === 0) whenStr = `сегодня в ${timeStr}`;
     else if (daysUntil === 1) whenStr = `завтра в ${timeStr}`;
