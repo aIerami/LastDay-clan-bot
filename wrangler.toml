@@ -1,19 +1,27 @@
 name = "lastday-clan-bot"
-main = "src/index.js"
-compatibility_date = "2024-11-01"
+main = "src/index.ts"
+compatibility_date = "2025-06-01"
 
 [assets]
 directory = "./web"
 binding = "ASSETS"
+run_worker_first = ["/api/*", "/webhook"]
 
 [[d1_databases]]
 binding = "DB"
 database_name = "lastday-clan-db"
 database_id = "c39fa83e-faff-44aa-a5a9-3247baea0354"
 
+# Один тик в минуту: напоминания, автоудаление, дни рождения, отчёты.
 [triggers]
-crons = [
-  "*/3 * * * *",
-  "0 6 * * 2",
-  "0 8 * * 1"
-]
+crons = ["* * * * *"]
+
+[vars]
+# Telegram ID администраторов через запятую
+ADMIN_IDS = "1648223044"
+# Адрес Mini App (этот же воркер)
+WEBAPP_URL = "https://lastday-clan-bot.gololovov0909.workers.dev/"
+
+# Секреты задаются командой `wrangler secret put <ИМЯ>`:
+#   TELEGRAM_BOT_TOKEN  — токен от BotFather
+#   WEBHOOK_SECRET      — любая длинная случайная строка (A-Z a-z 0-9 _ -)

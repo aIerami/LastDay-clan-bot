@@ -1,8 +1,0 @@
-{
-  "schedules": {
-    "reminderTick": { "cron": "*/3 * * * *", "task": "tasks/sendReminder" },
-    "weeklyReport": { "cron": "0 6 * * 1",  "task": "tasks/sendWeeklyReport" },
-    "inactiveRemind": { "cron": "0 8 * * 0", "task": "tasks/remindInactive" }
-  },
-  "static": { "source": "web", "spa": true }
-}
