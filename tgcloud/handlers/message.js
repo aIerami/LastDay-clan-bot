@@ -115,9 +115,9 @@ export default async function handler(message) {
       const tb = b.info.status === 'ongoing' ? -1 : b.info.msUntil;
       return ta - tb;
     });
-    const lines = ['📅 Ближайшие события:'];
+    const lines = ['📅 Ближайшие события:\n'];
     for (const { event, info } of upcoming) lines.push(formatEventLine(event, info));
-    await replyTo(message, lines.join('\n'));
+    await replyTo(message, lines.join('\n\n'));
     return;
   }
 

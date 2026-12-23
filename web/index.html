@@ -1,47 +1,24 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Админ-панель клана</title>
-  <link rel="stylesheet" href="/style.css">
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ClanBot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
-  <header class="app-header">
-    <h1>⚙️ Админ-панель</h1>
-    <p class="app-subtitle">Клан Last Day on Earth</p>
-  </header>
-
-  <nav class="tabs" role="tablist">
-    <button class="tab active" data-tab="events" role="tab">
-      <span class="tab-icon">📅</span><span class="tab-label">События</span>
-    </button>
-    <button class="tab" data-tab="rules" role="tab">
-      <span class="tab-icon">📜</span><span class="tab-label">Правила</span>
-    </button>
-    <button class="tab" data-tab="countdowns" role="tab">
-      <span class="tab-icon">⏳</span><span class="tab-label">Счётчики</span>
-    </button>
-  </nav>
-
-  <main class="app-main">
-    <section id="tab-events" class="tab-content active">
-      <div id="events-list"></div>
-      <button id="btn-add-event" class="btn btn-primary btn-block">+ Новое событие</button>
-    </section>
-    <section id="tab-rules" class="tab-content">
-      <div id="rules-list"></div>
-    </section>
-    <section id="tab-countdowns" class="tab-content">
-      <div id="countdowns-list"></div>
-      <button id="btn-add-countdown" class="btn btn-primary btn-block">+ Новый счётчик</button>
-    </section>
-  </main>
-
-  <div id="toast" class="toast"></div>
-  <div id="loading" class="loading-overlay hidden"><div class="spinner"></div></div>
-
-  <script type="module" src="/app.js"></script>
+<div id="app">
+  <header class="top" id="top"></header>
+  <main id="view"><div class="skeleton">Загрузка…</div></main>
+  <div class="foot" id="foot" hidden></div>
+  <nav id="nav" hidden aria-label="Разделы"></nav>
+</div>
+<script src="/js/core.js"></script>
+<script src="/js/admin.js"></script>
+<script src="/js/player.js"></script>
+<script>App.boot();</script>
 </body>
 </html>
